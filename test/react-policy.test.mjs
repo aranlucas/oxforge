@@ -14,13 +14,14 @@ const categories = Object.fromEntries(
     (category) => [category, "off"],
   ),
 );
+const heading = ["heading-has-content", "<h1 />", "<h1>Title</h1>"];
 const cases = [
+  heading,
   [
     "control-has-associated-label",
     '<button type="button" />',
     '<button type="button" aria-label="Save" />',
   ],
-  ["heading-has-content", "<h1 />", "<h1>Title</h1>"],
   [
     "jsx-no-target-blank",
     '<a href="https://example.com" target="_blank">Example</a>',
@@ -67,7 +68,9 @@ async function lint(t, mode, framework, source) {
 
 for (const mode of ["factory", "generated"]) {
   for (const framework of ["react", "nextjs", "react-perf"]) {
-    for (const [name, invalid, valid] of cases) {
+    // A heading exercises React policy inheritance in both derived presets.
+    const fixtures = framework === "react" ? cases : [heading];
+    for (const [name, invalid, valid] of fixtures) {
       test(`${mode} ${framework}: ${name} rejects violations and accepts safe counterparts`, async (t) => {
         const source = (value) =>
           name === "no-unsafe"

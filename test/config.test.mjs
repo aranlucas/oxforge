@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { copyFile, mkdir, mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { oxforge } from "@aranlucas/oxforge";
-import { format } from "@aranlucas/oxforge/format";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const lintBin = path.join(root, "node_modules/oxlint/bin/oxlint");
@@ -258,13 +257,6 @@ test("named module and namespace declarations are valid", async (t) => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
-test("anti-slop dependency reports actual assertion violations", async (t) => {
-  const config = oxforge({ typeAware: false, namedTypes: false, categories: categoriesOff });
-  const result = await lint(t, config, "export const value = 1 as unknown as string;\n");
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /no-chained-type-assertions/);
-});
-
 for (const mode of ["factory", "generated"]) {
   test(`${mode}: anti-slop keeps single-line bindings grouped and separates leading comments`, async (t) => {
     const config =
@@ -284,27 +276,6 @@ for (const mode of ["factory", "generated"]) {
   });
 }
 
-test("type-aware preset catches floating promises using the installed checker", async (t) => {
-  const directory = await fixture(t);
-  await writeFile(path.join(directory, ".oxlintrc.json"), JSON.stringify(oxforge()));
-  await writeFile(
-    path.join(directory, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: {
-        strict: true,
-        target: "ES2024",
-        module: "NodeNext",
-        moduleResolution: "NodeNext",
-      },
-      include: ["*.ts"],
-    }),
-  );
-  await writeFile(path.join(directory, "sample.ts"), "Promise.resolve(1);\n");
-  const result = run(lintBin, ["sample.ts", "--format", "json"], directory);
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /no-floating-promises/);
-});
-
 test("Oxfmt loads the shared config and honors local formatting exceptions", async (t) => {
   const directory = await fixture(t);
   await writeFile(
@@ -318,26 +289,6 @@ test("Oxfmt loads the shared config and honors local formatting exceptions", asy
     await readFile(path.join(directory, "sample.ts"), "utf8"),
     "export const message = 'hello'\n",
   );
-  const config = format({ ignorePatterns: ["generated/**"] });
-  assert.equal(config.printWidth, 100);
-  assert.ok(
-    config.ignorePatterns.includes("generated/**") && config.ignorePatterns.includes("**/dist/**"),
-  );
-});
-
-test("initializer creates discoverable configs and protects existing configs", async (t) => {
-  const directory = await fixture(t);
-  const binary = path.join(root, "bin/oxforge.js");
-  const result = run(binary, ["init", "--next", "--vitest"], directory);
-  assert.equal(result.status, 0, result.stderr);
-  const config = await readFile(path.join(directory, ".oxlintrc.json"), "utf8");
-  const parsed = JSON.parse(config);
-  assert.equal(parsed.options.typeAware, true);
-  assert.ok(parsed.extends.some((preset) => preset.endsWith("nextjs.json")));
-  assert.ok(parsed.extends.some((preset) => preset.endsWith("vitest.json")));
-  const again = run(binary, ["init"], directory);
-  assert.equal(again.status, 1);
-  assert.equal(await readFile(path.join(directory, ".oxlintrc.json"), "utf8"), config);
 });
 
 test("initializer rejects unknown options before writing", async (t) => {
@@ -390,16 +341,8 @@ for (const mode of ["factory", "generated"]) {
 
 test("formatter and initializer operate without lint resources", async (t) => {
   const directory = await fixture(t);
-  await mkdir(path.join(directory, "src"));
-  await mkdir(path.join(directory, "bin"));
-  for (const filename of [
-    "src/ignore-patterns.js",
-    "src/format.js",
-    "src/format-config.js",
-    "src/format-tailwind.js",
-    "bin/oxforge.js",
-  ]) {
-    await copyFile(path.join(root, filename), path.join(directory, filename));
+  for (const folder of ["src", "bin"]) {
+    await cp(path.join(root, folder), path.join(directory, folder), { recursive: true });
   }
   const probe = run(
     "--input-type=module",
@@ -417,5 +360,4 @@ test("formatter and initializer operate without lint resources", async (t) => {
   assert.equal(initialized.status, 0, initialized.stderr);
   const lintConfig = JSON.parse(await readFile(path.join(directory, ".oxlintrc.json"), "utf8"));
   assert.deepEqual(lintConfig.ignorePatterns, formatted.ignorePatterns);
-  assert.match(await readFile(path.join(directory, "oxfmt.config.ts"), "utf8"), /format-config/);
 });

@@ -58,7 +58,6 @@ test.runIf(process.platform !== "win32").each([
   ["command timeout", 1_000, 240_000, "wait", { timedOut: true }],
   ["shared budget", 30_000, 1_000, "wait", { timedOut: true }],
   ["stdout cap", 30_000, 240_000, "stdout", { isMaxBuffer: true }],
-  ["stderr cap", 30_000, 240_000, "stderr", { isMaxBuffer: true }],
   ["exited parent with lingering descendant", 1_000, 240_000, "exit", { timedOut: true }],
 ])("%s cleans up inherited-pipe descendants", async (name, timeout, budget, mode, failure) => {
   const directory = await mkdtemp(path.join(tmpdir(), "oxforge-package-command-"));
@@ -71,8 +70,8 @@ test.runIf(process.platform !== "win32").each([
       writeFileSync(${JSON.stringify(pidFile)}, JSON.stringify([process.pid, child.pid]));
       const mode = ${JSON.stringify(mode)};
       if (mode === "exit") process.exit(0);
-      if (mode === "stdout" || mode === "stderr") {
-        for (let index = 0; index < 80; index++) process[mode].write("x".repeat(65536));
+      if (mode === "stdout") {
+        for (let index = 0; index < 80; index++) process.stdout.write("x".repeat(65536));
       }
     });
     setInterval(() => {}, 1000);

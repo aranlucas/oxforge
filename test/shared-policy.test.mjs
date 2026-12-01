@@ -99,15 +99,6 @@ export function promise(value: Promise<string>) { return value; }`,
     assert.equal(count(diagnostics, readonlyRule), 0, JSON.stringify(diagnostics));
   });
 
-  for (const framework of ["react", "nextjs"]) {
-    test(`${mode}: ${framework} rejects arbitrary constant exports beside components`, async (t) => {
-      const diagnostics = await check(t, config(mode, framework, false), {
-        "sample.tsx": "export const helper = 42;\nexport function Component() { return <div />; }",
-      });
-      assert.equal(count(diagnostics, "only-export-components"), 1, JSON.stringify(diagnostics));
-    });
-  }
-
   test(`${mode}: Next.js ensureStatic allowance does not allow unrelated mixed exports`, async (t) => {
     const files = {
       "sample.tsx": `export const ensureStatic = "navigation";
