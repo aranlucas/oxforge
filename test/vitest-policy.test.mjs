@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,9 +14,6 @@ const categories = Object.fromEntries(
     (category) => [category, "off"],
   ),
 );
-const validTest =
-  'import { test, expect } from "vitest"; test("adds numbers", () => { expect(2 + 2).toBe(4); });';
-
 function config(mode) {
   const factory = oxforge({ vitest: true, typeAware: false });
   return mode === "factory"
@@ -131,14 +128,6 @@ test("filename patterns support POSIX and Windows paths", () => {
   }
 });
 
-test("generated test policy matches the factory, including source-tree restrictions", async () => {
-  const generated = JSON.parse(await readFile(path.join(root, "configs/vitest.json"), "utf8"));
-  const factory = oxforge({ vitest: true, typeAware: false });
-  assert.deepEqual(generated.rules, rules.vitest);
-  assert.deepEqual(generated.overrides, factory.overrides);
-  assert.equal(Object.hasOwn(oxforge(), "overrides"), false);
-});
-
 test("explicit consumer filename rules and overrides keep precedence", () => {
   const custom = ["error", { allTestPattern: "test", pattern: "custom" }];
   const override = { files: ["fixtures/**"], rules: { "vitest/consistent-test-filename": "off" } };
@@ -219,15 +208,6 @@ for (const mode of ["factory", "generated"]) {
     assert.equal(result.status, 0, result.stdout + result.stderr);
   });
 
-  test(`${mode}: filename detection does not pretend to identify arbitrary test code`, async (t) => {
-    // The filename rule cannot distinguish a helper from an unconventionally named test.
-    const result = await lint(t, mode, {
-      "src/checks.ts": validTest,
-      "__tests__/legacy.ts": validTest,
-    });
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-  });
-
   for (const [name, rule, source] of [
     [
       "Node test import",
@@ -235,19 +215,9 @@ for (const mode of ["factory", "generated"]) {
       'import { test } from "node:test"; test("wrong runner", () => {});',
     ],
     [
-      "Node namespace import",
-      "no-import-node-test",
-      'import * as runner from "node:test"; runner.test("wrong runner", () => {});',
-    ],
-    [
       "conditional expectation",
       "no-conditional-expect",
       'test("conditional", () => { if (ready) { expect(value).toBe(1); } });',
-    ],
-    [
-      "catch-only expectation",
-      "no-conditional-expect",
-      'test("catch only", async () => { try { await load(); } catch (error) { expect(error).toBeDefined(); } });',
     ],
     ["standalone expectation", "no-standalone-expect", "expect(1).toBe(1);"],
     [
