@@ -64,7 +64,7 @@
     "prepare": "husky",
     "build": "vp pack && node scripts/generate-configs.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --project unit",
+    "test": "vitest run --project unit --maxWorkers=100%",
     "test:package": "vitest run --project package",
     "lint": "vp lint && vp lint --config configs/vitest.json . --deny-warnings",
     "format": "vp fmt --write",

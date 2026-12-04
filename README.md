@@ -143,6 +143,8 @@ pnpm check
 
 `pnpm check` builds, checks API types, lints, checks formatting, and runs checkout, installed-package, and deterministic e2e CLI tests. Development checks require Node 24.8+ (or 22.22.3+ on Node 22) for e2e. Use `pnpm test` during checkout development or `pnpm test:package` for package-boundary failures; the latter packs and installs a temporary consumer and does not publish.
 
+Installing dependencies enables the Husky hooks. The pre-commit hook checks staged files, and the pre-push hook runs `pnpm check`, the same verification command used by CI and release. CI uses Node 26.
+
 Releases run automatically from `main`; see [releasing](docs/releasing.md) for commit semantics, publishing setup, and packaging constraints.
 
 MIT licensed. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
