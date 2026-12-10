@@ -1,3 +1,10 @@
+## [0.3.2](https://github.com/aranlucas/oxforge/compare/v0.3.1...v0.3.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* stop require-readable-spacing crashing on TS module declarations under oxlint 1.97 ([1d91d58](https://github.com/aranlucas/oxforge/commit/1d91d58497edf428642c6e808e1d5c98b08fcffc))
+
 ## [0.3.1](https://github.com/aranlucas/oxforge/compare/v0.3.0...v0.3.1) (2026-11-06)
 
 
