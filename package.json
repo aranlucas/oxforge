@@ -77,7 +77,7 @@
     "test:e2e": "e2e run"
   },
   "dependencies": {
-    "@aranlucas/oxlint-plugin-anti-slop": "0.1.1",
+    "@aranlucas/oxlint-plugin-anti-slop": "0.1.2",
     "@oxlint/plugins": "1.89.0"
   },
   "devDependencies": {
