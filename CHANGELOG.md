@@ -1,3 +1,10 @@
+## [0.3.3](https://github.com/aranlucas/oxforge/compare/v0.3.2...v0.3.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* let init resume after a blocked formatter write ([#39](https://github.com/aranlucas/oxforge/issues/39)) ([1237ac1](https://github.com/aranlucas/oxforge/commit/1237ac1215dfb8fcdc1fb874129c89f14a3325c9))
+
 ## [0.3.2](https://github.com/aranlucas/oxforge/compare/v0.3.1...v0.3.2) (2026-12-10)
 
 
