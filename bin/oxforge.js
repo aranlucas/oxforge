@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { lstat, writeFile } from "node:fs/promises";
+import { lstat, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ignorePatterns } from "../src/ignore-patterns.js";
 
@@ -23,6 +23,15 @@ async function exists(file) {
   }
 }
 
+async function matchesGeneratedLint(name, lint) {
+  const file = await lstat(name);
+  return (
+    file.isFile() &&
+    file.size === Buffer.byteLength(lint) &&
+    (await readFile(name, "utf8")) === lint
+  );
+}
+
 async function init() {
   for (const flag of flags) {
     if (!allowed.has(flag)) {
@@ -35,12 +44,6 @@ async function init() {
   const configNames = [...lintNames, ...formatNames];
   const present = await Promise.all(configNames.map((name) => exists(path.resolve(name))));
   const conflicts = configNames.filter((_, index) => present[index]);
-
-  if (conflicts.length) {
-    throw new Error(
-      `Existing config: ${conflicts.join(", ")}. Follow the README migration steps before initializing.`,
-    );
-  }
 
   const presets = [flags.has("--no-type-aware") ? "base" : "recommended"];
 
@@ -65,11 +68,24 @@ async function init() {
 
   const format = 'export { default } from "@aranlucas/oxforge/format-config";\n';
 
-  await writeFile(".oxlintrc.json", lint, { flag: "wx" });
+  // A failed formatter write can leave the exact lint config from a previous attempt.
+  const resume =
+    conflicts.length === 1 &&
+    conflicts[0] === ".oxlintrc.json" &&
+    (await matchesGeneratedLint(conflicts[0], lint));
+
+  if (conflicts.length && !resume) {
+    throw new Error(
+      `Existing config: ${conflicts.join(", ")}. Follow the README migration steps before initializing.`,
+    );
+  }
+
+  if (!resume) {
+    await writeFile(".oxlintrc.json", lint, { flag: "wx" });
+  }
   await writeFile("oxfmt.config.ts", format, { flag: "wx" });
-  process.stdout.write(
-    "Created .oxlintrc.json and oxfmt.config.ts. Run pnpm exec oxlint and pnpm exec oxfmt --check.\n",
-  );
+  const created = resume ? "oxfmt.config.ts" : ".oxlintrc.json and oxfmt.config.ts";
+  process.stdout.write(`Created ${created}. Run pnpm exec oxlint and pnpm exec oxfmt --check.\n`);
 }
 
 try {

@@ -15,6 +15,8 @@ pnpm exec oxforge init
 
 Use `--react` or `--next` for a frontend, `--vitest` for test rules, or `--no-type-aware` for a project without the checker. The initializer writes `.oxlintrc.json` and `oxfmt.config.ts` and refuses to overwrite existing configs. For an existing project, follow [migration](#migrate-an-existing-project).
 
+If initialization stops after writing `.oxlintrc.json`, rerun the same command. Oxforge creates only the missing `oxfmt.config.ts` when the lint file is a regular file that exactly matches the requested configuration and no other config exists. It leaves edited files and symbolic links alone.
+
 Add scripts to `package.json`:
 
 ```json
