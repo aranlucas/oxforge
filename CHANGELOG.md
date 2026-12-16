@@ -1,3 +1,10 @@
+## [0.3.4](https://github.com/aranlucas/oxforge/compare/v0.3.3...v0.3.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* keep release commits eligible for CI and update vulnerable tooling ([#40](https://github.com/aranlucas/oxforge/issues/40)) ([77b49f6](https://github.com/aranlucas/oxforge/commit/77b49f6c19f84b9c1debeeb317229180a0e0dae9))
+
 ## [0.3.3](https://github.com/aranlucas/oxforge/compare/v0.3.2...v0.3.3) (2026-12-12)
 
 
