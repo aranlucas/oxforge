@@ -6,7 +6,7 @@
 
 Use a Conventional Commits PR title when squash merging: `fix:` selects a patch, `feat:` a minor, and `!` or a `BREAKING CHANGE:` footer a major. Documentation, tests, and chores alone do not select a release. Policy changes that tighten defaults should be `feat:` (or `feat!:` once past 1.0), so they do not reach consumers on a patch range.
 
-Semantic-release updates `package.json` and generated `CHANGELOG.md`, publishes to npm, commits release metadata with `[skip ci]`, and creates a version tag and GitHub release. Keep `CHANGELOG.md` excluded from formatter checks so generated notes do not fail the publish-time gate.
+Semantic-release updates `package.json` and generated `CHANGELOG.md`, publishes to npm, commits release metadata as `chore(release): x.y.z` so push checks run on the tagged commit, and creates a version tag and GitHub release. The metadata-only chore does not select another release. Keep `CHANGELOG.md` excluded from formatter checks so generated notes do not fail the publish-time gate.
 
 `pnpm check` includes installed-package tests. To diagnose package-boundary failures, run `pnpm test:package`; it packs and installs a temporary consumer without publishing. Keep `prepack` build-only: package tests there would recursively pack the package. `prepublishOnly` runs the full check before manual publication as well.
 
