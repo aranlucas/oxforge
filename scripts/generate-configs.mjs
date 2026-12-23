@@ -35,6 +35,7 @@ const configs = {
   shadcn: { jsPlugins: [{ name: "shadcn", specifier: "@shadcn/lint" }], rules: rules.shadcn },
   "size-limits": { rules: rules.sizeLimits },
   maintainability: { rules: rules.maintainability },
+  reliability: { rules: rules.reliability },
 };
 
 await Promise.all(

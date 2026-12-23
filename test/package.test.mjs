@@ -19,6 +19,7 @@ const presets = [
   "shadcn",
   "size-limits",
   "maintainability",
+  "reliability",
 ];
 const ruleSets = [
   "base",
@@ -32,6 +33,7 @@ const ruleSets = [
   "shadcn",
   "size-limits",
   "maintainability",
+  "reliability",
 ];
 
 describe("installed tarball", () => {

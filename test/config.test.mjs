@@ -156,6 +156,7 @@ test("undefined feature options preserve defaults without leaking into native co
       pedantic: undefined,
       sizeLimits: undefined,
       maintainability: undefined,
+      reliability: undefined,
       tailwind: undefined,
       shadcn: undefined,
     }),
@@ -173,6 +174,48 @@ test("maintainability is opt-in and consumer rule overrides remain authoritative
   assert.deepEqual(config.rules["eslint/complexity"], ["error", { max: 5 }]);
   assert.deepEqual(config.rules["eslint/max-depth"], ["error", 3]);
 });
+
+test("reliability is opt-in and consumer rule overrides remain authoritative", () => {
+  assert.equal(oxforge().rules["anti-slop/no-silent-promise-catch"], undefined);
+  const config = oxforge({
+    reliability: true,
+    rules: { "anti-slop/no-silent-promise-catch": "off" },
+  });
+  assert.equal(Object.hasOwn(config, "reliability"), false);
+  assert.equal(config.rules["anti-slop/no-silent-promise-catch"], "off");
+  assert.equal(oxforge({ reliability: true }).rules["anti-slop/no-silent-promise-catch"], "error");
+});
+
+for (const mode of ["factory", "generated"]) {
+  test(`${mode}: reliability reports discarded rejections and accepts handled or explained ones`, async (t) => {
+    const configuration =
+      mode === "factory"
+        ? oxforge({ typeAware: false, reliability: true, categories: categoriesOff })
+        : {
+            extends: [
+              path.join(root, "configs/base.json"),
+              path.join(root, "configs/reliability.json"),
+            ],
+            categories: categoriesOff,
+          };
+    const source = `declare function save(): Promise<void>;
+declare function report(cause: unknown): void;
+export const swallowed = save().catch(() => undefined);
+export const reported = save().catch((cause) => { report(cause); });
+export const rethrown = save().catch((cause) => { throw new Error("save failed", { cause }); });
+export const explained = save().catch(() => {
+  // The cache refresh is best effort; the next request retries it.
+});
+`;
+    const result = await lint(t, configuration, source);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    const diagnostics = JSON.parse(result.stdout).diagnostics.filter(
+      (diagnostic) => diagnostic.code === "anti-slop(no-silent-promise-catch)",
+    );
+    assert.equal(diagnostics.length, 1, result.stdout);
+    assert.equal(diagnostics[0].labels[0].span.line, 3);
+  });
+}
 
 for (const mode of ["factory", "generated"]) {
   test(`${mode}: maintainability accepts complexity 9 and reports complexity 10`, async (t) => {
