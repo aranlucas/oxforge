@@ -23,3 +23,8 @@ Before hand-writing general-purpose code, use a well-maintained library: activel
 - Protect contracts, not incidental internal structure.
 - Distinguish temporary development scaffolding from checks worth maintaining.
 - Never delete or weaken a failing test just to make the suite pass.
+
+## Verification and PRs
+
+- Before delivering, run `pnpm check` (build, typecheck, lint, format check, unit, packed-tarball consumer test, CLI e2e). It takes about 15 seconds with a warm store, needs the npm registry or a warm pnpm store for `test:package`, and needs no secrets. It does not cover the release workflow or the real npm publish.
+- PR titles use Conventional Commits (`feat:`, `fix:`, `feat!:`). PRs are squash-merged with the title as the commit, and release-please reads only that.
