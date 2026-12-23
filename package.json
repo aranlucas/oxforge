@@ -78,7 +78,7 @@
   },
   "dependencies": {
     "@aranlucas/oxlint-plugin-anti-slop": "0.1.2",
-    "@oxlint/plugins": "1.98.0"
+    "@oxlint/plugins": "1.99.0"
   },
   "devDependencies": {
     "@semantic-release/changelog": "^8.0.0",
@@ -88,9 +88,9 @@
     "e2e": "0.26.1",
     "execa": "10.2.1",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
+    "lint-staged": "^17.7.1",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
     "oxlint-tailwindcss": "1.17.4",
     "oxlint-tsgolint": "7.1.2000",
     "publint": "^0.3.25",
