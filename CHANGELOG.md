@@ -5,6 +5,13 @@
 
 * keep release commits eligible for CI and update vulnerable tooling ([#40](https://github.com/aranlucas/oxforge/issues/40)) ([77b49f6](https://github.com/aranlucas/oxforge/commit/77b49f6c19f84b9c1debeeb317229180a0e0dae9))
 
+## [0.4.0](https://github.com/aranlucas/oxforge/compare/v0.3.4...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* add reliability preset and move releases to release-please ([#47](https://github.com/aranlucas/oxforge/issues/47)) ([fc8c994](https://github.com/aranlucas/oxforge/commit/fc8c9948e27c8fe10ca85cb998edd722946257df))
+
 ## [0.3.3](https://github.com/aranlucas/oxforge/compare/v0.3.2...v0.3.3) (2026-12-12)
 
 
