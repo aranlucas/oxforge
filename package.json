@@ -73,7 +73,6 @@
     "prepack": "pnpm build",
     "prepublishOnly": "pnpm check",
     "test:watch": "vitest --project unit",
-    "semantic-release": "semantic-release",
     "test:e2e": "e2e run"
   },
   "dependencies": {
@@ -81,8 +80,6 @@
     "@oxlint/plugins": "1.99.0"
   },
   "devDependencies": {
-    "@semantic-release/changelog": "^8.0.0",
-    "@semantic-release/git": "^12.0.0",
     "@shadcn/lint": "0.2.5",
     "@types/node": "^26.6.5",
     "e2e": "0.26.1",
@@ -94,7 +91,6 @@
     "oxlint-tailwindcss": "1.17.4",
     "oxlint-tsgolint": "7.1.2000",
     "publint": "^0.3.25",
-    "semantic-release": "^26.0.3",
     "typescript": "^7.0.2",
     "vite-plus": "^1.10.0",
     "vitest": "5.1.2"

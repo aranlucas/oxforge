@@ -1,5 +1,8 @@
 name: Release
 
+# The workflow file name is bound to npm trusted publishing. Do not rename it.
+# Tags and releases created with GITHUB_TOKEN do not trigger other workflows,
+# so publishing lives in this file and runs after release-please.
 on:
   push:
     branches:
@@ -8,27 +11,49 @@ on:
 permissions:
   contents: read # for checkout
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  release:
-    name: Release
+  # Opens or updates the release PR. Merging that PR creates the tag and the GitHub release.
+  release-please:
+    name: Release Please
     runs-on: ubuntu-latest
-    concurrency:
-      group: release-${{ github.ref }}
-      cancel-in-progress: false
     permissions:
-      contents: write # to be able to publish a GitHub release
-      issues: write # to be able to comment on released issues
-      pull-requests: write # to be able to comment on released pull requests
+      contents: write # to create the tag and GitHub release
+      issues: write # to manage release labels
+      pull-requests: write # to open and update the release PR
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    name: Publish
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # for checkout
       id-token: write # to enable use of OIDC for npm provenance
     steps:
-      - name: Checkout
+      - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
       - name: Set up pnpm, Node.js, and dependencies
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         env:
-          # This job holds write tokens, so don't run lifecycle scripts during install.
+          # This job holds an OIDC token, so don't run lifecycle scripts during install.
           pnpm_config_ignore_scripts: "true"
         with:
           cache: true
@@ -36,7 +61,6 @@ jobs:
           runtime: node@26
       - name: Verify
         run: pnpm check
-      - name: Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm semantic-release
+      - name: Publish to npm
+        # Scripts are skipped because `pnpm check` already built and tested this tree.
+        run: npm publish --provenance --access public --ignore-scripts
