@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/aranlucas/oxforge/compare/v0.3.4...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* add reliability preset and move releases to release-please ([#47](https://github.com/aranlucas/oxforge/issues/47)) ([fc8c994](https://github.com/aranlucas/oxforge/commit/fc8c9948e27c8fe10ca85cb998edd722946257df))
+
 ## [0.3.4](https://github.com/aranlucas/oxforge/compare/v0.3.3...v0.3.4) (2026-12-16)
 
 
