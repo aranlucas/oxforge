@@ -1,0 +1,1 @@
+{ "rules": { "anti-slop/no-silent-promise-catch": "error" } }

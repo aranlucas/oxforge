@@ -4,6 +4,7 @@ Current rule settings live in [rules/](../rules); distributable presets live in 
 
 - `no-unsafe-type-assertion` stays off because it rejects documented boundary assertions and most source projects disabled it. Anti-slop still requires safety comments for assertions.
 - Size and branching limits remain opt-in: source projects disagree on size limits, and existing code needs a measured complexity migration. See the [maintainability workflow](maintainability.md).
+- Async failure handling is opt-in through `reliability` (`anti-slop/no-silent-promise-catch`). It is syntax-only, so it needs no type information; it does not prove that errors are handled correctly.
 - Native `oxc/no-map-spread` stays off in favor of the anti-slop array rules, avoiding overlapping enforcement.
 - App-specific class allowlists, UI implementation imports, generated paths, SVG exceptions, and SDK constraints stay with consumers. Shared shadcn rules preserve the original Card spacing, Carousel gutter, and Skeleton rounding contracts.
 - Import sorting is opt-in because only one source project used it. Preserve local formatter choices such as manifest order, quote properties, and line width during migration.

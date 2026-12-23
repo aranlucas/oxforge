@@ -50,19 +50,20 @@ For Next.js and Vitest:
 }
 ```
 
-| Preset                 | Use for                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `base.json`            | Native and anti-slop rules, named types, strict categories, unused-disable checks.                                       |
-| `recommended.json`     | Base plus type-aware safety. Set `options.typeAware: true` in the root and install `oxlint-tsgolint`.                    |
-| `type-aware.json`      | Type-aware rules only, to compose with another baseline.                                                                 |
-| `react.json`           | React, hooks, compiler rules, automatic JSX runtime, accessibility, browser globals.                                     |
-| `nextjs.json`          | React plus Next.js.                                                                                                      |
-| `react-perf.json`      | React plus checks against fresh JSX prop objects and functions.                                                          |
-| `vitest.json`          | Valid assertions, test placement, no focused or disabled tests.                                                          |
-| `tailwind.json`        | Strict design-token and utility rules.                                                                                   |
-| `shadcn.json`          | Variants own appearance; callers own layout.                                                                             |
-| `size-limits.json`     | 300-line files, 120-line functions, 16 imports; comments and blank lines excluded.                                       |
-| `maintainability.json` | Opt-in classic cyclomatic complexity at most 9 and block nesting at most 3; see the [workflow](docs/maintainability.md). |
+| Preset                 | Use for                                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base.json`            | Native and anti-slop rules, named types, strict categories, unused-disable checks.                                                                                                    |
+| `recommended.json`     | Base plus type-aware safety. Set `options.typeAware: true` in the root and install `oxlint-tsgolint`.                                                                                 |
+| `type-aware.json`      | Type-aware rules only, to compose with another baseline.                                                                                                                              |
+| `react.json`           | React, hooks, compiler rules, automatic JSX runtime, accessibility, browser globals.                                                                                                  |
+| `nextjs.json`          | React plus Next.js.                                                                                                                                                                   |
+| `react-perf.json`      | React plus checks against fresh JSX prop objects and functions.                                                                                                                       |
+| `vitest.json`          | Valid assertions, test placement, no focused or disabled tests.                                                                                                                       |
+| `tailwind.json`        | Strict design-token and utility rules.                                                                                                                                                |
+| `shadcn.json`          | Variants own appearance; callers own layout.                                                                                                                                          |
+| `size-limits.json`     | 300-line files, 120-line functions, 16 imports; comments and blank lines excluded.                                                                                                    |
+| `maintainability.json` | Opt-in classic cyclomatic complexity at most 9 and block nesting at most 3; see the [workflow](docs/maintainability.md).                                                              |
+| `reliability.json`     | Opt-in async failure handling: `anti-slop/no-silent-promise-catch` flags `.catch()` and `.then()` rejection callbacks that discard the error. Syntax only; needs no type information. |
 
 Presets declare their plugins and rules together; adding a plugin alone does not select the policy. Framework presets are additive; `recommended.json` includes no frontend framework. Install optional plugins before extending their presets:
 

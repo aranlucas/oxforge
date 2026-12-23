@@ -21,6 +21,7 @@ export const rules = Object.freeze({
   shadcn: load("shadcn"),
   sizeLimits: load("size-limits"),
   maintainability: load("maintainability"),
+  reliability: load("reliability"),
 });
 
 const featureDefaults = {
@@ -34,6 +35,7 @@ const featureDefaults = {
   pedantic: true,
   sizeLimits: false,
   maintainability: false,
+  reliability: false,
   tailwind: false,
   shadcn: false,
 };
@@ -57,6 +59,7 @@ function selectedPresets(features, usesReact) {
     typeAware: features.typeAware,
     sizeLimits: features.sizeLimits,
     maintainability: features.maintainability,
+    reliability: features.reliability,
     react: usesReact,
     nextjs: features.nextjs,
     reactPerf: features.reactPerf,

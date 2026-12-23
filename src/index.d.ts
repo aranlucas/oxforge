@@ -16,6 +16,7 @@ export type OxforgeOptions = Omit<OxlintConfig, "extends"> & {
   pedantic?: boolean;
   sizeLimits?: boolean;
   maintainability?: boolean;
+  reliability?: boolean;
   tailwind?: false | TailwindOptions;
   shadcn?: false | NonNullable<OxlintConfig["settings"]>["shadcn"];
 };
@@ -32,7 +33,8 @@ export declare const rules: Readonly<
     | "tailwind"
     | "shadcn"
     | "sizeLimits"
-    | "maintainability",
+    | "maintainability"
+    | "reliability",
     NonNullable<OxlintConfig["rules"]>
   >
 >;
