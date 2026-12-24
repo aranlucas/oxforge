@@ -192,6 +192,26 @@ describe("installed tarball", () => {
     ).resolves.toMatchObject({ status: 0 });
   });
 
+  test("the README's oxlint.config.ts example keeps the shared ignore patterns", async () => {
+    const readme = await readFile(
+      path.join(consumer, "node_modules/@aranlucas/oxforge/README.md"),
+      "utf8",
+    );
+    const [, example] = readme.match(/`oxlint\.config\.ts`[^`]*```ts\n(.*?)```/s);
+    const project = path.join(consumer, "programmatic");
+    await mkdir(path.join(project, ".claude"), { recursive: true });
+    await writeFile(path.join(project, "oxlint.config.ts"), example);
+    for (const file of ["checked.ts", ".claude/ignored.ts"])
+      await writeFile(path.join(project, file), "Promise.resolve(1);\n");
+    const result = await packageCommand("pnpm", ["exec", "oxlint", "--format", "json"], {
+      cwd: project,
+      deadline,
+      expectedStatus: 1,
+    });
+    const files = JSON.parse(result.stdout).diagnostics.map((entry) => entry.filename);
+    expect([...new Set(files)]).toEqual(["checked.ts"]);
+  });
+
   describe("initialized consumer", () => {
     beforeAll(async () => {
       await packageCommand("pnpm", ["exec", "oxforge", "init", "--next", "--vitest"], {
