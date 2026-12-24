@@ -15,8 +15,6 @@ pnpm exec oxforge init
 
 Use `--react` or `--next` for a frontend, `--vitest` for test rules, or `--no-type-aware` for a project without the checker. The initializer writes `.oxlintrc.json` and `oxfmt.config.ts` and refuses to overwrite existing configs. For an existing project, follow [migration](#migrate-an-existing-project).
 
-If initialization stops after writing `.oxlintrc.json`, rerun the same command. Oxforge creates only the missing `oxfmt.config.ts` when the lint file is a regular file that exactly matches the requested configuration and no other config exists. It leaves edited files and symbolic links alone.
-
 Add scripts to `package.json`:
 
 ```json
@@ -62,10 +60,10 @@ For Next.js and Vitest:
 | `tailwind.json`        | Strict design-token and utility rules.                                                                                                                                                |
 | `shadcn.json`          | Variants own appearance; callers own layout.                                                                                                                                          |
 | `size-limits.json`     | 300-line files, 120-line functions, 16 imports; comments and blank lines excluded.                                                                                                    |
-| `maintainability.json` | Opt-in classic cyclomatic complexity at most 9 and block nesting at most 3; see the [workflow](docs/maintainability.md).                                                              |
+| `maintainability.json` | Opt-in classic cyclomatic complexity at most 9 and block nesting at most 3.                                                                                                           |
 | `reliability.json`     | Opt-in async failure handling: `anti-slop/no-silent-promise-catch` flags `.catch()` and `.then()` rejection callbacks that discard the error. Syntax only; needs no type information. |
 
-Presets declare their plugins and rules together; adding a plugin alone does not select the policy. Framework presets are additive; `recommended.json` includes no frontend framework. Install optional plugins before extending their presets:
+Framework presets are additive; `recommended.json` includes no frontend framework. Install optional plugins before extending their presets:
 
 ```sh
 pnpm add -D oxlint-tailwindcss@^1.16.0 @shadcn/lint@^0.2.1
@@ -88,7 +86,7 @@ export default defineConfig({
 });
 ```
 
-See [OxforgeOptions](src/index.d.ts) for feature switches and plugin settings. Project values win; plugin and ignore arrays are additive. JSON presets are generated from the same rule definitions.
+See [OxforgeOptions](src/index.d.ts) for feature switches and plugin settings. Project values win; plugin and ignore arrays are additive.
 
 ## Formatting
 
@@ -114,8 +112,6 @@ export default {
 };
 ```
 
-Import sorting is opt-in. The [`format()` factory](src/format.d.ts) from `@aranlucas/oxforge/format` also accepts Oxfmt options and adds local ignore patterns to the shared ones.
-
 ## Migrate an existing project
 
 1. Install Oxforge and the tools required by your selected presets.
@@ -123,31 +119,19 @@ Import sorting is opt-in. The [`format()` factory](src/format.d.ts) from `@aranl
 3. Replace the existing formatter config with `oxfmt.config.ts`, retaining local exceptions. Keep one lint and one format config per directory.
 4. Run the consuming project's lint, formatting, type, test, and build checks. Review diagnostics before applying fixes.
 
-Keep stricter local protection until a released shared version with equivalent behavior is installed and verified under the project's package-age and security policies. To recover from an incompatible upgrade, pin the previous working version and restore its lockfile. Oxforge source changes and releases do not update consumer dependencies.
+Behavior to expect:
 
-Adoption boundaries that need review:
+- Strict equality includes null boundaries. Side-effect imports allow CSS only.
+- The Vitest preset requires unit tests in `test/` folders with a `.test` suffix. End-to-end tests may use an `e2e/` folder or an `.e2e` suffix.
+- Nested Oxlint configs must explicitly extend their parent, and passing `--config` disables nested config discovery. `options.typeAware` and `options.typeCheck` belong in the root config only.
 
-- Strict equality includes null boundaries; side-effect imports allow CSS only. Environment initialization imports need a justified local exception.
-- `typescript/prefer-readonly-parameter-types` is disabled, including in the type-aware preset. For mutable SDK/framework boundaries, preserve the actual API contract rather than adding casts or changing I/O ordering to satisfy lint.
-- React modules reject unrelated constant exports. Next.js adds its own export allowlist in [rules/nextjs.json](rules/nextjs.json); preserve any narrower local allowlist until separately reviewed.
-- The Vitest preset requires unit tests in `test/` folders with a `.test` suffix. End-to-end tests may use an `e2e/` folder or an `.e2e` suffix. Test paths cannot contain a consumer-relative `src/` segment. Filename checks cannot identify arbitrary test code in helpers.
-- `no-unused-vars` uses native defaults: named underscore-prefixed variables and parameters remain allowed; a bare `_` parameter is checked.
-
-Nested Oxlint configs must explicitly extend their parent. Passing `--config` disables nested config discovery. Root-only `options.typeAware` and `options.typeCheck` belong in the root, not shared presets or nested configs.
-
-See [policy rationale and migration provenance](docs/policy.md) for deliberate conflicts and legacy ESLint constraints, and the [roadmap](ROADMAP.md) for proposed adoption work.
-
-## Develop and publish
+## Develop
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` builds, checks API types, lints, checks formatting, and runs checkout, installed-package, and deterministic e2e CLI tests. Development checks require Node 24.8+ (or 22.22.3+ on Node 22) for e2e. Use `pnpm test` during checkout development or `pnpm test:package` for package-boundary failures; the latter packs and installs a temporary consumer and does not publish.
-
-Installing dependencies enables the Husky hooks. The pre-commit hook checks staged files, and the pre-push hook runs `pnpm check`, the same verification command used by CI and release. CI uses Node 26.
-
-Releases run automatically from `main`; see [releasing](docs/releasing.md) for commit semantics, publishing setup, and packaging constraints.
+Development checks require Node 24.8+ (or 22.22.3+ on Node 22). Releases run automatically from `main`.
 
 MIT licensed. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
