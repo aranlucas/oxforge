@@ -75,16 +75,16 @@ Ignore patterns belong in the project config: inherited patterns resolve relativ
 
 ### Programmatic configuration
 
-For `oxlint.config.ts`, compose typed config objects:
+For `oxlint.config.ts`, build a typed config object:
 
 ```ts
 import { defineConfig } from "oxlint";
 import { oxforge } from "@aranlucas/oxforge";
 
-export default defineConfig({
-  extends: [oxforge({ nextjs: true, vitest: true, env: { node: true } })],
-});
+export default defineConfig(oxforge({ nextjs: true, vitest: true, env: { node: true } }));
 ```
+
+Pass the result straight to `defineConfig`. Under `extends`, Oxlint drops its ignore patterns.
 
 See [OxforgeOptions](src/index.d.ts) for feature switches and plugin settings. Project values win; plugin and ignore arrays are additive.
 
