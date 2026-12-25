@@ -7,7 +7,7 @@
 
 ## Baseline
 
-The shell from [SKILL.md](../SKILL.md) is open in `$RUN/app`, Launch printed `ready`, and Doctor printed its three lines. The app has no lint or format config yet.
+The shell from [SKILL.md](../SKILL.md) is open in `$RUN/app`, Launch printed `ready`, and Doctor printed three `ok` lines. The app has no lint or format config yet.
 
 ## Proof rules
 
