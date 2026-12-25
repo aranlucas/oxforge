@@ -14,7 +14,7 @@ Needs Node 26, pnpm 12, `jq` and the npm registry. No secrets, no ports. Run eve
 `iso` gives a command a temporary home folder, so your own pnpm store and settings are neither read nor changed. `files` lists what is in the checkout, without ignored files.
 
 ```sh
-REPO=$PWD; RUN=$(mktemp -d) && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && mkdir -p "$EVIDENCE" "$RUN/home" "$RUN/src" "$RUN/app" && echo "evidence: $EVIDENCE"
+REPO=$PWD; RUN=$(mktemp -d) && : > "$RUN/.verify-run" && EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)} && mkdir -p "$EVIDENCE" "$RUN/home" "$RUN/src" "$RUN/app" && echo "evidence: $EVIDENCE"
 iso() { env -u PNPM_HOME -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME -u XDG_STATE_HOME HOME="${RUN:?}/home" "$@" < /dev/null; }
 files() { (cd "$REPO" && comm -23 <(git ls-files -co --exclude-standard | sort -u) <(git ls-files -d | sort -u)); }
 sums() { files | (cd "$REPO" && tr '\n' '\0' | xargs -0 shasum 2>/dev/null); }
@@ -62,7 +62,7 @@ If you changed a rule or preset, add code that should trip it and the closest co
 
 ```sh
 cd "$REPO" && [ "$SUMS" = "$(sums)" ] && echo 'checkout unchanged'
-rm -rf "${RUN:?}"; ls "$EVIDENCE"; echo "evidence kept: $EVIDENCE"
+[ -f "${RUN:?}/.verify-run" ] && rm -rf "$RUN"; ls "$EVIDENCE"; echo "evidence kept: $EVIDENCE"
 ```
 
 ## Report
