@@ -22,43 +22,52 @@ Preconditions: the shell and baseline from [README.md](README.md), and step 4 of
 
    ```sh
    lint() { { iso pnpm exec oxlint "$@"; echo "exit $?"; } 2>&1 | tee -a "$EVIDENCE/presets.txt" | cut -c1-160; }
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    cat > bad.ts <<'TS'
    export function read(value: { readonly id: string }): unknown { return value.id }
    Promise.resolve(1);
    TS
-   mkdir -p test; echo 'export const Photo = () => <img src="/a.png" />;' > photo.tsx
-   printf 'import { test } from "vitest";\n\ntest.only("x", () => {});\n' > test/a.test.ts
+   mkdir -p sample; echo 'export const Photo = () => <img src="/a.png" />;' > photo.tsx
+   printf 'import { test } from "vitest";\n\ntest.only("x", () => {});\n' > sample/a.test.ts
    lint
+   )
    ```
 
 2. Replace it with good code. Expect `exit 0` with no findings, then `All matched files use the correct format.` and `exit 0`.
 
    ```sh
-   rm -r bad.ts photo.tsx test
+   (cd "${CHECKED:?run Doctor first}/app" || exit
+   rm -r bad.ts photo.tsx sample
    printf 'export function shout(text: string): string { return text.toUpperCase() }\n' > good.ts
    iso pnpm exec oxfmt; lint; cat good.ts
    { iso pnpm exec oxfmt --check; echo "exit $?"; } 2>&1 | tee -a "$EVIDENCE/presets.txt"
+   )
    ```
 
 3. Set up without type-aware rules. Expect `exit 0`: the floating promise is missed on purpose.
 
    ```sh
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    mkdir plain && ln -s ../node_modules plain/node_modules && echo 'Promise.resolve(1);' > plain/floating.ts
    (cd plain && init --no-type-aware && lint floating.ts); rm -r plain
+   )
    ```
 
 4. Use the TypeScript config from the README, word for word. Expect only `floating.ts` in the findings, with `no-floating-promises` and `exit 1`. A finding in `.claude` or `build` means the shared ignores were lost.
 
    ```sh
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    mkdir "$RUN/keep" .claude build && mv .oxlintrc.json good.ts "$RUN/keep/" && echo node_modules > .gitignore
    awk '/^### Programmatic/{s=1} s&&/^```$/{exit} s==2{print} s&&/^```ts/{s=2}' "$AT/README.md" | tee oxlint.config.ts
    echo 'Promise.resolve(1);' | tee floating.ts .claude/ignored.ts > build/ignored.ts
    lint; rm -r .claude build floating.ts oxlint.config.ts .gitignore; mv "$RUN/keep/.oxlintrc.json" "$RUN/keep/good.ts" .
+   )
    ```
 
 5. Load every shipped preset at once, with the two optional plugins. Expect `12 presets`, `no-silent-promise-catch` and `max-depth` (both opt-in), and `exit 1`.
 
    ```sh
+   (cd "${CHECKED:?run Doctor first}/app" || exit
    iso pnpm add -D oxlint-tailwindcss @shadcn/lint > /dev/null && cp .oxlintrc.json default.json
    node -e 'const fs=require("fs"),d="./node_modules/@aranlucas/oxforge/configs/",n=fs.readdirSync(d);fs.writeFileSync(".oxlintrc.json",JSON.stringify({extends:n.map(f=>d+f),options:{typeAware:true}}));console.log(n.length+" presets")'
    cat > opt-in.ts <<'TS'
@@ -67,6 +76,7 @@ Preconditions: the shell and baseline from [README.md](README.md), and step 4 of
    }
    TS
    lint opt-in.ts; mv default.json .oxlintrc.json; rm opt-in.ts
+   )
    ```
 
 ## Gotchas

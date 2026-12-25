@@ -29,16 +29,20 @@ Ready when it prints `pack exit 0`, the usage line and `ready`. If not, stop and
 
 ## Doctor
 
-Read-only. Expect the commit you mean to test, the tool versions, then `build matches the checkout`, `installed files match` and `presets are up to date`. A missing line, or a line that starts with `Only in`, means stop.
+Read-only. Expect the commit you mean to test, the tool versions, then `build matches the checkout`, `installed files match` and `presets are up to date`. Only then does it set `CHECKED`, which every step needs: without it a step stops before it writes or deletes anything.
 
 ```sh
 AT="$RUN/app/node_modules/@aranlucas/oxforge" KEYS='{version,type,bin,exports,dependencies,peerDependencies}'
-git -C "$REPO" log -1 --format='%h %s'; git -C "$REPO" status --short
-node --version; iso pnpm --version; iso pnpm exec oxlint --version; iso pnpm exec oxfmt --version
-[ -n "$SUMS" ] && [ "$SUMS" = "$(sums)" ] && echo 'build matches the checkout'
-(for d in bin configs dist rules src README.md NOTICE.md CHANGELOG.md LICENSE; do diff -r -x plugin.ts "$RUN/src/$d" "$AT/$d" || exit 1; done) &&
-  diff <(jq "$KEYS" "$RUN/src/package.json") <(jq "$KEYS" "$AT/package.json") && echo 'installed files match'
-diff -r "$REPO/configs" "$RUN/src/configs" && echo 'presets are up to date'
+checks() {
+  git -C "$REPO" log -1 --format='%h %s'; git -C "$REPO" status --short
+  node --version; iso pnpm --version; iso pnpm exec oxlint --version; iso pnpm exec oxfmt --version
+  [ -n "$SUMS" ] && [ "$SUMS" = "$(sums)" ] && echo 'ok: build matches the checkout'
+  (for d in bin configs dist rules src README.md NOTICE.md CHANGELOG.md LICENSE; do diff -r -x plugin.ts "$RUN/src/$d" "$AT/$d" || exit 1; done) &&
+    diff <(jq "$KEYS" "$RUN/src/package.json") <(jq "$KEYS" "$AT/package.json") && echo 'ok: installed files match'
+  diff -r "$REPO/configs" "$RUN/src/configs" && echo 'ok: presets are up to date'
+}
+doctor() { CHECKED=; checks 2>&1 | tee "$EVIDENCE/doctor.txt"; [ "$(grep -c '^ok: ' "$EVIDENCE/doctor.txt")" = 3 ] && CHECKED=$RUN || { echo 'STOP: Doctor failed'; return 1; }; }
+doctor
 ```
 
 ## Drive
