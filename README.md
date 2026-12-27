@@ -4,6 +4,8 @@ Lucas's opinionated [Oxlint](https://oxc.rs/docs/guide/usage/linter) and [Oxfmt]
 
 Built on [@aranlucas/oxlint-plugin-anti-slop](https://github.com/aranlucas/oxlint-plugin-anti-slop), Lucas's published packaging fork of [Dillon Mulroy's anti-slop](https://github.com/dmmulroy/anti-slop). Oxforge enables its 18 generic rules and adds named types, native rules, framework presets, and shared formatting. See [provenance](NOTICE.md).
 
+![A smith hammers a pair of glowing braces into shape on an anvil.](docs/images/cover.jpg)
+
 ## Install
 
 Requires Node 22.18+, Oxlint 1.88+ within v1, and Oxfmt 0.73+ within v0.
