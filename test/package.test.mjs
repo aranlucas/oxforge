@@ -136,6 +136,21 @@ describe("installed tarball", () => {
     await writeFile(path.join(consumer, "sample.ts"), "export const answer=42\n");
   });
 
+  test.each(["-h", "init --help", "init --next -h"])(
+    "shows usage without writing configs for oxforge %s",
+    async (args) => {
+      const result = await packageCommand("pnpm", ["exec", "oxforge", ...args.split(" ")], {
+        cwd: consumer,
+        deadline,
+      });
+      expect(result.stdout).toContain("Usage: oxforge init");
+      expect(result.stderr).toBe("");
+      for (const name of [".oxlintrc.json", "oxfmt.config.ts"]) {
+        await assert.rejects(readFile(path.join(consumer, name)), { code: "ENOENT" });
+      }
+    },
+  );
+
   test("public JS/JSON exports and plugins resolve inside the physical consumer", async () => {
     // A native Node process resolves from the consumer, outside Vitest/Vite's
     // checkout resolver. This probe returns data; assertions stay in Vitest.

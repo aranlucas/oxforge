@@ -88,13 +88,16 @@ async function init() {
   process.stdout.write(`Created ${created}. Run pnpm exec oxlint and pnpm exec oxfmt --check.\n`);
 }
 
+const helpFlags = ["--help", "-h"];
+const initHelp = command === "init" && helpFlags.some((flag) => flags.has(flag));
+
 try {
-  if (command === "init") {
-    await init();
-  } else if (!command || command === "--help" || command === "help") {
+  if (!command || command === "help" || helpFlags.includes(command) || initHelp) {
     process.stdout.write(
       "Oxforge — strict types, readable code, no slop.\n\nUsage: oxforge init [--react | --next] [--vitest] [--no-type-aware]\n\nInstall: pnpm add -D @aranlucas/oxforge oxlint oxfmt oxlint-tsgolint\n",
     );
+  } else if (command === "init") {
+    await init();
   } else {
     throw new Error(`Unknown command: ${command}. Run oxforge --help.`);
   }
