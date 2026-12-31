@@ -1,14 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { test } from "vitest";
 import { oxforge } from "@aranlucas/oxforge";
+import { fixture, lintJson, root } from "./helpers/oxlint.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const lintBin = path.join(root, "node_modules/oxlint/bin/oxlint");
 const readonlyRule = "prefer-readonly-parameter-types";
 
 function config(mode, framework, typeAware = true) {
@@ -25,31 +20,15 @@ function config(mode, framework, typeAware = true) {
 }
 
 async function check(t, configuration, files) {
-  const directory = await mkdtemp(path.join(tmpdir(), "oxforge-policy-"));
-  t.onTestFinished(() => rm(directory, { recursive: true, force: true }));
-  const fixtureFiles = {
-    "package.json": '{"type":"module"}',
+  const directory = await fixture(t, {
     "tsconfig.json": JSON.stringify({
       compilerOptions: { strict: true, target: "ES2024", module: "NodeNext", jsx: "preserve" },
       include: ["*.ts", "*.tsx"],
     }),
     ".oxlintrc.json": JSON.stringify(configuration),
     ...files,
-  };
-  for (const [filename, contents] of Object.entries(fixtureFiles)) {
-    const target = path.join(directory, filename);
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, contents);
-  }
-  const result = spawnSync(process.execPath, [lintBin, "sample.tsx", "--format", "json"], {
-    cwd: directory,
-    encoding: "utf8",
   });
-  assert.ifError(result.error);
-  assert.ok(result.status === 0 || result.status === 1, result.stdout + result.stderr);
-  const output = JSON.parse(result.stdout);
-  assert.ok(Array.isArray(output.diagnostics), result.stdout);
-  return output.diagnostics;
+  return lintJson(directory, ["sample.tsx"]).diagnostics;
 }
 
 function count(diagnostics, rule) {
