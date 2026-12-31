@@ -45,8 +45,8 @@ function splitOptions(options) {
   const project = { ...options };
 
   for (const [name, fallback] of Object.entries(featureDefaults)) {
-    const value = options[name];
-    features[name] = value === undefined ? fallback : value;
+    const { [name]: value = fallback } = options;
+    features[name] = value;
     delete project[name];
   }
 
@@ -54,25 +54,23 @@ function splitOptions(options) {
 }
 
 /** Order matters: framework-specific rules override their shared prerequisites. */
-function selectedPresets(features, usesReact) {
-  const selection = {
-    typeAware: features.typeAware,
-    sizeLimits: features.sizeLimits,
-    maintainability: features.maintainability,
-    reliability: features.reliability,
-    react: usesReact,
-    nextjs: features.nextjs,
-    reactPerf: features.reactPerf,
-    vitest: features.vitest,
-    tailwind: features.tailwind,
-    shadcn: features.shadcn,
-  };
+const optionalPresets = [
+  "typeAware",
+  "sizeLimits",
+  "maintainability",
+  "reliability",
+  "react",
+  "nextjs",
+  "reactPerf",
+  "vitest",
+  "tailwind",
+  "shadcn",
+];
 
-  return [
-    "base",
-    "antiSlop",
-    ...Object.entries(selection).flatMap(([name, enabled]) => (enabled ? [name] : [])),
-  ];
+function selectedPresets(features, usesReact) {
+  const enabled = { ...features, react: usesReact };
+
+  return ["base", "antiSlop", ...optionalPresets.filter((name) => enabled[name])];
 }
 
 function selectedRules(presets, features) {

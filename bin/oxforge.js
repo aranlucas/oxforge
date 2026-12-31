@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import { lstat, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { lstat, readdir, readFile, writeFile } from "node:fs/promises";
 import { ignorePatterns } from "../src/ignore-patterns.js";
 
 const [command, ...args] = process.argv.slice(2);
@@ -9,27 +8,9 @@ const flags = new Set(args);
 
 const allowed = new Set(["--react", "--next", "--vitest", "--no-type-aware"]);
 
-async function exists(file) {
-  try {
-    await lstat(file);
-
-    return true;
-  } catch (error) {
-    if (error.code === "ENOENT") {
-      return false;
-    }
-
-    throw error;
-  }
-}
-
 async function matchesGeneratedLint(name, lint) {
   const file = await lstat(name);
-  return (
-    file.isFile() &&
-    file.size === Buffer.byteLength(lint) &&
-    (await readFile(name, "utf8")) === lint
-  );
+  return file.isFile() && (await readFile(name, "utf8")) === lint;
 }
 
 async function init() {
@@ -42,8 +23,8 @@ async function init() {
   const lintNames = [".oxlintrc.json", ".oxlintrc.jsonc", "oxlint.config.ts", "oxlint.config.mts"];
   const formatNames = [".oxfmtrc.json", ".oxfmtrc.jsonc", "oxfmt.config.ts", "oxfmt.config.mts"];
   const configNames = [...lintNames, ...formatNames];
-  const present = await Promise.all(configNames.map((name) => exists(path.resolve(name))));
-  const conflicts = configNames.filter((_, index) => present[index]);
+  const present = new Set(await readdir("."));
+  const conflicts = configNames.filter((name) => present.has(name));
 
   const presets = [flags.has("--no-type-aware") ? "base" : "recommended"];
 
