@@ -1,46 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { cp, mkdir, mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { oxforge } from "@aranlucas/oxforge";
+import { categoriesOff, fixture, lintJson, root, run } from "./helpers/oxlint.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
 const lintBin = path.join(root, "node_modules/oxlint/bin/oxlint");
 const formatBin = path.join(root, "node_modules/oxfmt/bin/oxfmt");
 
-function run(binary, args, cwd) {
-  const result = spawnSync(process.execPath, [binary, ...args], { cwd, encoding: "utf8" });
-  assert.ifError(result.error);
-  return result;
-}
-
-async function fixture(t) {
-  const directory = await mkdtemp(path.join(tmpdir(), "oxforge-test-"));
-  t.onTestFinished(() => rm(directory, { recursive: true, force: true }));
-  await writeFile(path.join(directory, "package.json"), '{"type":"module"}\n');
-  return directory;
-}
-
 async function lint(t, config, source, filename = "sample.ts") {
-  const directory = await fixture(t);
-  await writeFile(path.join(directory, ".oxlintrc.json"), JSON.stringify(config));
-  await mkdir(path.dirname(path.join(directory, filename)), { recursive: true });
-  await writeFile(path.join(directory, filename), source);
-  return run(lintBin, [filename, "--format", "json"], directory);
+  const directory = await fixture(t, {
+    ".oxlintrc.json": JSON.stringify(config),
+    [filename]: source,
+  });
+  return lintJson(directory, [filename]);
 }
-
-const categoriesOff = {
-  correctness: "off",
-  suspicious: "off",
-  perf: "off",
-  pedantic: "off",
-  style: "off",
-  restriction: "off",
-  nursery: "off",
-};
 
 test("defaults combine all generic rules and strict type-aware policy", () => {
   const config = oxforge();
@@ -135,10 +109,11 @@ test("every native and optional preset loads in Oxlint", async (t) => {
     tailwind: { stylesheet: "styles.css" },
     shadcn: { ui: "@/components/ui" },
   });
-  const directory = await fixture(t);
-  await writeFile(path.join(directory, ".oxlintrc.json"), JSON.stringify(config));
-  await writeFile(path.join(directory, "styles.css"), '@import "tailwindcss";\n');
-  await writeFile(path.join(directory, "sample.ts"), "export const answer = 42;\n");
+  const directory = await fixture(t, {
+    ".oxlintrc.json": JSON.stringify(config),
+    "styles.css": '@import "tailwindcss";\n',
+    "sample.ts": "export const answer = 42;\n",
+  });
   const result = run(lintBin, ["sample.ts"], directory);
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
@@ -209,7 +184,7 @@ export const explained = save().catch(() => {
 `;
     const result = await lint(t, configuration, source);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    const diagnostics = JSON.parse(result.stdout).diagnostics.filter(
+    const diagnostics = result.diagnostics.filter(
       (diagnostic) => diagnostic.code === "anti-slop(no-silent-promise-catch)",
     );
     assert.equal(diagnostics.length, 1, result.stdout);
@@ -234,7 +209,7 @@ for (const mode of ["factory", "generated"]) {
 export function ten(flags: boolean[]) { ${branches.join(" ")} return -1; }`;
     const result = await lint(t, configuration, source);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    const diagnostics = JSON.parse(result.stdout).diagnostics.filter(
+    const diagnostics = result.diagnostics.filter(
       (diagnostic) => diagnostic.code === "eslint(complexity)",
     );
     assert.equal(diagnostics.length, 1, result.stdout);
@@ -257,7 +232,7 @@ export function four(flags: boolean[]) {
 }`;
     const result = await lint(t, configuration, source);
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    const diagnostics = JSON.parse(result.stdout).diagnostics.filter(
+    const diagnostics = result.diagnostics.filter(
       (diagnostic) => diagnostic.code === "eslint(max-depth)",
     );
     assert.equal(diagnostics.length, 1, result.stdout);
@@ -279,8 +254,7 @@ test("named types reject inline signatures and function-local declarations", asy
     "export function read(value: { id: string }): [string, number] { type Local = { id: string }; return [value.id, 1]; }\n",
   );
   assert.equal(result.status, 1, result.stdout + result.stderr);
-  const output = JSON.parse(result.stdout);
-  assert.equal(output.diagnostics.length, 3);
+  assert.equal(result.diagnostics.length, 3);
   assert.match(result.stdout, /named module-level/);
 });
 

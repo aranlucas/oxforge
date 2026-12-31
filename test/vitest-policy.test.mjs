@@ -1,55 +1,36 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { test } from "vitest";
 import { oxforge, rules } from "@aranlucas/oxforge";
+import { categoriesOff as categories, fixture, lintJson, root } from "./helpers/oxlint.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const lintBin = path.join(root, "node_modules/oxlint/bin/oxlint");
-const categories = Object.fromEntries(
-  ["correctness", "suspicious", "perf", "pedantic", "style", "restriction", "nursery"].map(
-    (category) => [category, "off"],
-  ),
-);
+// Select only the Vitest rules in the factory; generic application rules have separate tests.
 function config(mode) {
-  const factory = oxforge({ vitest: true, typeAware: false });
-  return mode === "factory"
-    ? { plugins: ["vitest"], categories, rules: factory.rules, overrides: factory.overrides }
-    : { extends: [path.join(root, "configs/vitest.json")], categories };
+  if (mode === "generated") {
+    return { extends: [path.join(root, "configs/vitest.json")], categories };
+  }
+  const { rules: allRules, overrides } = oxforge({ vitest: true, typeAware: false });
+  const vitestRules = Object.fromEntries(
+    Object.entries(allRules).filter(([name]) => name.startsWith("vitest/")),
+  );
+  return { plugins: ["vitest"], categories, rules: vitestRules, overrides };
 }
 
 async function lint(t, mode, files, relativeRoot = ".") {
-  const directory = await mkdtemp(path.join(tmpdir(), "oxforge-vitest-policy-"));
-  t.onTestFinished(() => rm(directory, { recursive: true, force: true }));
-  const workingDirectory = path.join(directory, relativeRoot);
-  await mkdir(workingDirectory, { recursive: true });
-  // Select only the Vitest rules in the factory; generic application rules have separate tests.
-  const configuration = config(mode);
-  if (mode === "factory") {
-    configuration.rules = Object.fromEntries(
-      Object.entries(configuration.rules).filter(([name]) => name.startsWith("vitest/")),
-    );
-  }
-  await writeFile(path.join(workingDirectory, ".oxlintrc.json"), JSON.stringify(configuration));
-  await writeFile(path.join(workingDirectory, "package.json"), '{"type":"module"}');
-  const targets = [];
-  for (const [filename, source] of Object.entries(files)) {
-    const nativeFilename = filename.replaceAll("\\", path.sep);
-    const target = path.join(workingDirectory, nativeFilename);
-    await mkdir(path.dirname(target), { recursive: true });
-    await writeFile(target, source);
-    targets.push(nativeFilename);
-  }
-  const result = spawnSync(process.execPath, [lintBin, ...targets, "--format", "json"], {
-    cwd: workingDirectory,
-    encoding: "utf8",
-  });
-  assert.ifError(result.error);
-  assert.ok(result.status === 0 || result.status === 1, result.stdout + result.stderr);
-  return { ...result, diagnostics: JSON.parse(result.stdout).diagnostics };
+  const sources = Object.fromEntries(
+    Object.entries(files).map(([name, source]) => [name.replaceAll("\\", path.sep), source]),
+  );
+  const directory = await fixture(
+    t,
+    Object.fromEntries(
+      Object.entries({
+        "package.json": '{"type":"module"}',
+        ".oxlintrc.json": JSON.stringify(config(mode)),
+        ...sources,
+      }).map(([name, source]) => [path.join(relativeRoot, name), source]),
+    ),
+  );
+  return lintJson(path.join(directory, relativeRoot), Object.keys(sources));
 }
 
 const acceptedPaths = [

@@ -1,19 +1,9 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { test } from "vitest";
 import { oxforge } from "@aranlucas/oxforge";
+import { categoriesOff as categories, fixture, lintJson, root } from "./helpers/oxlint.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const lintBin = path.join(root, "node_modules/oxlint/bin/oxlint");
-const categories = Object.fromEntries(
-  ["correctness", "suspicious", "perf", "pedantic", "style", "restriction", "nursery"].map(
-    (category) => [category, "off"],
-  ),
-);
 const mixedReturn = `
 export function maybe(value: boolean) {
   if (value) {
@@ -37,23 +27,14 @@ useEffect(() => {
 `;
 
 async function lint(t, config, source, filename) {
-  const directory = await mkdtemp(path.join(tmpdir(), "oxforge-return-policy-"));
-  t.onTestFinished(() => rm(directory, { recursive: true, force: true }));
-  await mkdir(path.join(directory, "src"));
-  await writeFile(path.join(directory, ".oxlintrc.json"), JSON.stringify(config));
-  await writeFile(
-    path.join(directory, "tsconfig.json"),
-    JSON.stringify({ compilerOptions: { strict: true, allowJs: true, checkJs: true } }),
-  );
-  await writeFile(path.join(directory, filename), source);
-  const result = spawnSync(process.execPath, [lintBin, filename, "--format", "json"], {
-    cwd: directory,
-    encoding: "utf8",
+  const directory = await fixture(t, {
+    ".oxlintrc.json": JSON.stringify(config),
+    "tsconfig.json": JSON.stringify({
+      compilerOptions: { strict: true, allowJs: true, checkJs: true },
+    }),
+    [filename]: source,
   });
-  assert.ifError(result.error);
-  assert.ok(result.status === 0 || result.status === 1, result.stdout + result.stderr);
-  assert.match(result.stdout, /^\s*\{/, result.stdout + result.stderr);
-  return JSON.parse(result.stdout).diagnostics;
+  return lintJson(directory, [filename]).diagnostics;
 }
 
 for (const typeAware of [false, true]) {
@@ -99,22 +80,20 @@ for (const mode of ["factory", "base", "recommended", "react", "type-aware"]) {
   });
 }
 
-for (const rule of ["typescript/consistent-return"]) {
-  test(`${rule}: the fixture still detects an explicitly enabled rule`, async (t) => {
-    const diagnostics = await lint(
-      t,
-      {
-        plugins: ["typescript"],
-        categories,
-        options: { typeAware: true },
-        rules: { [rule]: "error" },
-      },
-      mixedReturn,
-      "src/sample.ts",
-    );
-    assert.equal(
-      diagnostics.some((diagnostic) => diagnostic.code?.includes("consistent-return")),
-      true,
-    );
-  });
-}
+test("the fixture still detects an explicitly enabled typescript/consistent-return", async (t) => {
+  const diagnostics = await lint(
+    t,
+    {
+      plugins: ["typescript"],
+      categories,
+      options: { typeAware: true },
+      rules: { "typescript/consistent-return": "error" },
+    },
+    mixedReturn,
+    "src/sample.ts",
+  );
+  assert.equal(
+    diagnostics.some((diagnostic) => diagnostic.code?.includes("consistent-return")),
+    true,
+  );
+});
