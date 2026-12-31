@@ -1,19 +1,9 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { test } from "vitest";
 import { oxforge } from "@aranlucas/oxforge";
+import { categoriesOff as categories, fixture, lintJson, root } from "./helpers/oxlint.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const lintBin = path.join(root, "node_modules/oxlint/bin/oxlint");
-const categories = Object.fromEntries(
-  ["correctness", "suspicious", "perf", "pedantic", "style", "restriction", "nursery"].map(
-    (category) => [category, "off"],
-  ),
-);
 const heading = ["heading-has-content", "<h1 />", "<h1>Title</h1>"];
 const cases = [
   heading,
@@ -31,8 +21,6 @@ const cases = [
 ];
 
 async function lint(t, mode, framework, source) {
-  const directory = await mkdtemp(path.join(tmpdir(), "oxforge-react-policy-"));
-  t.onTestFinished(() => rm(directory, { recursive: true, force: true }));
   const factory = oxforge({
     [framework === "react-perf" ? "reactPerf" : framework]: true,
     typeAware: false,
@@ -53,17 +41,11 @@ async function lint(t, mode, framework, source) {
           ),
         }
       : { extends: [path.join(root, `configs/${framework}.json`)], categories };
-  await mkdir(path.join(directory, "components"));
-  await writeFile(path.join(directory, ".oxlintrc.json"), JSON.stringify(configuration));
-  await writeFile(path.join(directory, "components/example.tsx"), source);
-  const result = spawnSync(
-    process.execPath,
-    [lintBin, "components/example.tsx", "--format", "json"],
-    { cwd: directory, encoding: "utf8" },
-  );
-  assert.ifError(result.error);
-  assert.ok(result.status === 0 || result.status === 1, result.stdout + result.stderr);
-  return { ...result, diagnostics: JSON.parse(result.stdout).diagnostics };
+  const directory = await fixture(t, {
+    ".oxlintrc.json": JSON.stringify(configuration),
+    "components/example.tsx": source,
+  });
+  return lintJson(directory, ["components/example.tsx"]);
 }
 
 for (const mode of ["factory", "generated"]) {
