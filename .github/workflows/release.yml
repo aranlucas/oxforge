@@ -63,4 +63,5 @@ jobs:
         run: pnpm check
       - name: Publish to npm
         # Scripts are skipped because `pnpm check` already built and tested this tree.
-        run: npm publish --provenance --access public --ignore-scripts
+        # The release tag is checked out in detached HEAD state.
+        run: pnpm publish --no-git-checks --provenance --access public --ignore-scripts
