@@ -71,7 +71,7 @@ Framework presets are additive; `recommended.json` includes no frontend framewor
 pnpm add -D oxlint-tailwindcss@^1.16.0 @shadcn/lint@^0.2.1
 ```
 
-Keep app-specific values in native config fields: `settings.tailwindcss.entryPoint` for the stylesheet, `settings.shadcn.ui` for UI imports, and `env.node` or `env.worker` for runtime globals. Local `rules`, `settings`, and file-specific `overrides` take precedence. Disable named types with `"oxforge/no-inline-types": "off"`, or pedantic checks with `"categories": { "pedantic": "off" }`.
+Keep app-specific values in native config fields: `settings.tailwindcss.entryPoint` for the stylesheet, `settings.shadcn.ui` for UI imports, and `env.node` or `env.worker` for runtime globals. Local `rules`, `settings`, and file-specific `overrides` take precedence, with one [Vitest exception](#migrate-an-existing-project). Disable named types with `"oxforge/no-inline-types": "off"`, or pedantic checks with `"categories": { "pedantic": "off" }`.
 
 Ignore patterns belong in the project config: inherited patterns resolve relative to the preset inside `node_modules`. The initializer writes standard ignores locally; hand-written configs should retain their existing exclusions.
 
@@ -125,6 +125,7 @@ Behavior to expect:
 
 - Strict equality includes null boundaries. Side-effect imports allow CSS only.
 - The Vitest preset requires unit tests in `test/` folders with a `.test` suffix. End-to-end tests may use an `e2e/` folder or an `.e2e` suffix.
+- `vitest.json` applies `vitest/consistent-test-filename` to `src/` through an override, which a top-level rule cannot change. To turn the rule off there, add a local override: `{ "files": ["**/src/**"], "rules": { "vitest/consistent-test-filename": "off" } }`.
 - Nested Oxlint configs must explicitly extend their parent, and passing `--config` disables nested config discovery. `options.typeAware` and `options.typeCheck` belong in the root config only.
 
 ## Develop

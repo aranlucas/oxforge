@@ -7,10 +7,25 @@
         "metadata",
         "viewport",
         "generateMetadata",
+        "generateViewport",
+        "generateImageMetadata",
         "generateStaticParams",
+        "alt",
+        "size",
+        "contentType",
         "dynamic",
+        "dynamicParams",
         "revalidate",
-        "ensureStatic"
+        "fetchCache",
+        "runtime",
+        "preferredRegion",
+        "maxDuration",
+        "ensureStatic",
+        "instant",
+        "prefetch",
+        "getStaticProps",
+        "getStaticPaths",
+        "getServerSideProps"
       ]
     }
   ],

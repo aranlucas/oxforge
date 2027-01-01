@@ -108,4 +108,39 @@ export default function Page() { return <div />; }`,
     const react = await check(t, config(mode, "react", false), files);
     assert.equal(count(react, "only-export-components"), 7, JSON.stringify(react));
   });
+
+  for (const [name, source] of [
+    [
+      "route segment options",
+      `export const dynamicParams = false;
+export const fetchCache = "force-cache";
+export const runtime = "edge";
+export const preferredRegion = "home";
+export const maxDuration = 30;
+export const instant = true;
+export const prefetch = "partial";
+export function generateViewport() { return {}; }
+export default function Page() { return <main />; }`,
+    ],
+    [
+      "metadata image files",
+      `export const alt = "About";
+export const size = { width: 1200, height: 630 };
+export const contentType = "image/png";
+export function generateImageMetadata() { return []; }
+export default function Image() { return <div />; }`,
+    ],
+    [
+      "Pages Router data functions",
+      `export function getStaticPaths() { return { paths: [], fallback: false }; }
+export function getStaticProps() { return { props: {} }; }
+export function getServerSideProps() { return { props: {} }; }
+export default function Page() { return <main />; }`,
+    ],
+  ]) {
+    test(`${mode}: Next.js allows ${name} beside a component`, async (t) => {
+      const diagnostics = await check(t, config(mode, "nextjs", false), { "sample.tsx": source });
+      assert.equal(count(diagnostics, "only-export-components"), 0, JSON.stringify(diagnostics));
+    });
+  }
 }
