@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/aranlucas/oxforge/compare/v0.4.0...v0.4.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* allow every documented Next.js route export ([#62](https://github.com/aranlucas/oxforge/issues/62)) ([2c4c7a0](https://github.com/aranlucas/oxforge/commit/2c4c7a0fc768f82220a990c7b39c8b1603f1ac55))
+* show CLI help before initializing configs ([#55](https://github.com/aranlucas/oxforge/issues/55)) ([7ee40e7](https://github.com/aranlucas/oxforge/commit/7ee40e7de6eda8be7e060495c7b6b1111aa51e53))
+
 ## [0.4.0](https://github.com/aranlucas/oxforge/compare/v0.3.4...v0.4.0) (2026-12-23)
 
 
